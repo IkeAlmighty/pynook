@@ -10,6 +10,7 @@ class Literal(Expr): pass
 @dataclass 
 class File(Node):
     block: Block
+    location: Location
 
 @dataclass
 class Block(Node):

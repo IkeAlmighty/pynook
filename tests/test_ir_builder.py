@@ -17,8 +17,9 @@ class TestIRBuilder(unittest.TestCase):
         # test on single identifier node
         ast = Identifier("test", l)
         definition = self.builder.build(ast)
-        self.assertEqual(definition.instructions, [ Load("test") ])
-
+        self.assertEqual(len(definition.instructions), 1)
+        self.assertEqual(definition.instructions[0].name, "test")
+        self.assertEqual(type(definition.instructions[0]), Load)
 
         # test on a member chain:
         self.builder = IRBuilder()

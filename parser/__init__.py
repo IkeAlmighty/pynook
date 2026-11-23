@@ -72,7 +72,10 @@ class Parser:
 
     def file(self):
         block = self._block()
-        return Nodes.File(block)
+        return Nodes.File(
+            block=block, 
+            location=self.location
+        )
 
     def _block(self):
         statements = []

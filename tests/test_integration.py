@@ -4,6 +4,7 @@ from vm.interpreter import VirtualMachine, ThrowCompletion
 from tokenizer import Tokenizer
 from parser import Parser
 from runtime.values import *
+from exceptions import NkRuntimeException, CompilerException
 
 class TestIntegration(unittest.TestCase):
 
@@ -40,7 +41,7 @@ class TestIntegration(unittest.TestCase):
         completion = vm.execute(builtins_scope, ir)
         
         if isinstance(completion, ThrowCompletion):
-            raise Exception(completion.value)
+            raise completion.value.to_rtexception()
 
         file_scope = vm.stack.pop()
         file_scope.set_as_file_scope()
@@ -444,11 +445,10 @@ class TestIntegration(unittest.TestCase):
         self.assertTrue(b.eq(NkInt(12)))
 
 
-    def test_exception(self):
-        with self.assertRaises(Exception) as e:
+    def test_compiler_exception(self):
+        with self.assertRaises(CompilerException) as e:
             self.load_source("""
-                a: [0, 1, 2]
-                b: a[4]
+                a = [0, 1, 2]
             """)
 
     def test_forin(self):
@@ -462,3 +462,12 @@ class TestIntegration(unittest.TestCase):
 
         b = scope.resolve("b")
         self.assertEqual(b, NkInt(9))
+
+    def test_nkruntime_exception(self):
+        with self.assertRaises(NkRuntimeException) as e:
+            self.load_source("""
+                a: [0, 1, 2]
+                b: a[4]
+            """)
+
+            self.assertEqual(e.exc_type, "IndexError")

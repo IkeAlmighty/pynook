@@ -80,7 +80,7 @@ class IRBuilder:
     def __emit_load(self, node): 
         if isinstance(node, ast.Identifier):
             self.emit(
-                ir.Load(node.value)
+                ir.Load(name=node.value, location=node.location)
             )
 
         elif isinstance(node, ast.Member):
@@ -88,12 +88,16 @@ class IRBuilder:
 
             self.emit(
                 ir.PushConst(
-                    ir.Constant(type_name="string", value=node.name.value)
+                    value=ir.Constant(
+                        type_name="string", 
+                        value=node.name.value
+                    ),
+                    location=node.location
                 )
             )
 
             self.emit(
-                ir.LoadMember()
+                ir.LoadMember(node.location)
             )
             
         elif isinstance(node, ast.Subscript):
@@ -105,24 +109,36 @@ class IRBuilder:
                     self.dispatch(node.start)
                 else:
                     self.emit(
-                        ir.PushConst(ir.Constant(type_name="none", value=None))
+                        ir.PushConst(
+                            value=ir.Constant(
+                                type_name="none", 
+                                value=None
+                            ),
+                            location=node.location
+                        )
                     )
 
                 if node.end:
                     self.dispatch(node.end)
                 else: 
                     self.emit(
-                        ir.PushConst(ir.Constant(type_name="none", value=None))
+                        ir.PushConst(
+                            value=ir.Constant(
+                                type_name="none", 
+                                value=None
+                            ),
+                            location=node.location
+                        )
                     )
 
                 self.emit(
-                    ir.LoadSlice()
+                    ir.LoadSlice(location=node.location)
                 )
 
             else:
                 self.__emit_load(node.start)
                 self.emit(
-                    ir.LoadMember()
+                    ir.LoadMember(location=node.location)
                 )
 
         else: # expressions and calls
@@ -131,7 +147,7 @@ class IRBuilder:
     def __emit_store(self, node):
         if isinstance(node, ast.Identifier):
             self.emit(
-                ir.Store(node.value)
+                ir.Store(name=node.value, location=node.location)
             )
 
         elif isinstance(node, ast.Member):
@@ -139,15 +155,16 @@ class IRBuilder:
 
             self.emit(
                 ir.PushConst(
-                    ir.Constant(
+                    value=ir.Constant(
                         type_name="string",
                         value=node.name.value
-                    )
+                    ),
+                    location=node.location
                 )
             )
 
             self.emit(
-                ir.StoreMember()
+                ir.StoreMember(location=node.location)
             )
 
         elif isinstance(node, ast.Subscript):
@@ -162,7 +179,7 @@ class IRBuilder:
 
                 # emit StoreMember:
                 self.emit(
-                    ir.StoreMember()
+                    ir.StoreMember(location=node.location)
                 )
                 
         else: 
@@ -195,7 +212,11 @@ class IRBuilder:
         self.definition_stack.pop()
 
         self.emit(
-            ir.CreateScope(definition, name_hint=self.name_hint)
+            ir.CreateScope(
+                definition=definition, 
+                name_hint=self.name_hint, 
+                location=node.location
+            )
         )
 
     def visit_Block(self, node):
@@ -206,19 +227,29 @@ class IRBuilder:
         for item in node.items:
             self.dispatch(item)
 
-        self.emit(ir.CreateList(len(node.items)))
+        self.emit(
+            ir.CreateList(
+                length=len(node.items), 
+                location=node.location
+            )
+        )
 
     def visit_Set(self, node):
         for item in node.items:
             self.dispatch(item)
 
-        self.emit(ir.CreateSet(len(node.items)))
+        self.emit(
+            ir.CreateSet(
+                length=len(node.items),
+                location=node.location
+            )
+        )
 
     def visit_Leave(self, node):
-        self.emit(ir.Leave())
+        self.emit(ir.Leave(location=node.location))
 
     def visit_Continue(self, node):
-        self.emit(ir.Continue())
+        self.emit(ir.Continue(location=node.location))
 
     def visit_Collect(self, node):
         if node.child:
@@ -226,11 +257,12 @@ class IRBuilder:
         else:
             self.emit(
                 ir.PushConst(
-                    ir.Constant("collectall", None)
+                    value=ir.Constant("collectall", None),
+                    location=node.location
                 )
             )
 
-        self.emit(ir.Collect())
+        self.emit(ir.Collect(location=node.location))
 
     def visit_Return(self, node):
         if node.child:
@@ -238,11 +270,12 @@ class IRBuilder:
         else:
             self.emit(
                 ir.PushConst(
-                    ir.Constant("none", None)
+                    value=ir.Constant("none", None),
+                    location=node.location
                 )
             )
 
-        self.emit(ir.Return())
+        self.emit(ir.Return(location=node.location))
 
     def visit_Ignore(self, node):
         raise NotImplementedError()
@@ -270,18 +303,26 @@ class IRBuilder:
 
         # bind the identifier to the throw value
         # (throw completions put the value on the stack)
-        self.emit(ir.Store(node.identifier.value))
+        self.emit(
+            ir.Store(
+                name=node.identifier.value, 
+                location=node.location
+            )
+        )
 
         self.dispatch(node.scope.block)
         self.definition_stack.pop()
 
         self.emit(
-            ir.CreateScope(catch_definition)
+            ir.CreateScope(
+                definition=catch_definition,
+                location=node.location
+            )
         )
 
     def visit_Throw(self, node):
         self.dispatch(node.expr) 
-        self.emit(ir.Throw())
+        self.emit(ir.Throw(location=node.location))
 
     def visit_TryCatch(self, node):
         
@@ -303,7 +344,7 @@ class IRBuilder:
 
         # dispatch the try scope:
         self.dispatch(node.try_scope)
-        self.emit(ir.Pop()) # pop the try scope from the stack 
+        self.emit(ir.Pop(location=node.location)) # pop the try scope from the stack 
 
         # pop try scope control types:
         self.control_types_stack.pop()
@@ -311,11 +352,11 @@ class IRBuilder:
         if node.catch:
             # ThrowCompletion will skip the instruction pointer
             # over this jump, allowing catch to run:
-            catch_jump = ir.Jump(target=None)
+            catch_jump = ir.Jump(target=None, location=node.location)
             self.emit(catch_jump)
 
             self.dispatch(node.catch)
-            self.emit(ir.Pop()) # pop catch scope from stack
+            self.emit(ir.Pop(location=node.location)) # pop catch scope from stack
         
             # backpatch:
             catch_jump.target = self.curr_inst_length
@@ -331,7 +372,7 @@ class IRBuilder:
 
             # dispatch finally scope:
             self.dispatch(node.finally_scope)
-            self.emit(ir.Pop()) # pop finally scope from the stack
+            self.emit(ir.Pop(location=node.location)) # pop finally scope from the stack
 
             # pop finally_scope control types:
             self.control_types_stack.pop()
@@ -339,8 +380,13 @@ class IRBuilder:
         # pop the container definition
         self.definition_stack.pop()
 
-        self.emit(ir.CreateScope(container_definition))
-        self.emit(ir.Pop())
+        self.emit(
+            ir.CreateScope(
+                definition=container_definition, 
+                location=node.location
+            )
+        )
+        self.emit(ir.Pop(location=node.location))
 
     def visit_Parameters(self, node):
         parameter_definition = ScopeDefinition()
@@ -360,14 +406,20 @@ class IRBuilder:
         else:
             self.emit(
                 ir.PushConst(
-                    ir.Constant(
+                    value=ir.Constant(
                         type_name="unbound",
                         value=None
-                    )
+                    ),
+                    location=node.location
                 )
             )
 
-        self.emit(ir.Store(node.identifier.value))
+        self.emit(
+            ir.Store(
+                name=node.identifier.value, 
+                location=node.location
+            )
+        )
 
     def visit_RestParameter(self, node):
         raise NotImplementedError()
@@ -386,9 +438,10 @@ class IRBuilder:
 
         self.emit(
             ir.CreateFunction(
-                body_definition,
-                parameter_definition,
-                name_hint=self.name_hint
+                body_definition=body_definition,
+                parameter_definition=parameter_definition,
+                name_hint=self.name_hint,
+                location=node.location
             )
         )
         
@@ -423,10 +476,11 @@ class IRBuilder:
     def visit_While(self, node):
 
         start_jump = ir.Jump(
-            target = self.curr_inst_length
+            target = self.curr_inst_length,
+            location=node.location
         )
 
-        end_jump = ir.JumpIfFalse(target=None)
+        end_jump = ir.JumpIfFalse(target=None, location=node.location)
 
         self.dispatch(node.expr)
         self.emit(end_jump)
@@ -447,7 +501,7 @@ class IRBuilder:
 
         self.dispatch(node.condition)
 
-        end_jump = ir.JumpIfFalse(target=None)
+        end_jump = ir.JumpIfFalse(target=None, location=node.location)
         self.emit(end_jump)
 
         self.control_types_stack.append([CONTINUE_DEST, LEAVE_DEST, PROMOTE_SHADOWS])
@@ -455,7 +509,12 @@ class IRBuilder:
         self.dispatch(node.scope)
         self.dispatch(node.update)
 
-        self.emit(ir.Jump(target=loop_start))
+        self.emit(
+            ir.Jump(
+                target=loop_start, 
+                location=node.location
+            )
+        )
 
         end_jump.target = self.curr_inst_length
 
@@ -482,10 +541,11 @@ class IRBuilder:
         # load the initial index value:
         self.emit(
             ir.PushConst(
-                ir.Constant(
+                value=ir.Constant(
                     type_name="int",
                     value="0"
-                )
+                ),
+                location=node.location
             )
         )
 
@@ -494,29 +554,33 @@ class IRBuilder:
         
         # mark the beginning of the loop:
         start_jump = ir.Jump(
-            target = self.curr_inst_length
+            target = self.curr_inst_length,
+            location=node.location
         )
 
         # load the iterable:
         self.__emit_load(iterable_id)
 
         # load the length of the iterable:
-        self.emit(ir.LoadLength())
+        self.emit(ir.LoadLength(location=node.location))
 
         # load the index:
         self.__emit_load(index_id)
 
         # load bool for len(iterable) > index
-        self.emit(ir.GreaterThan())
+        self.emit(ir.GreaterThan(location=node.location))
 
         # jump to end if bool is false 
-        end_jump = ir.JumpIfFalse(target=None)
+        end_jump = ir.JumpIfFalse(
+            target=None, 
+            location=node.location
+        )
         self.emit(end_jump)
 
         # load the current element:
         self.__emit_load(iterable_id)
         self.__emit_load(index_id)
-        self.emit(ir.LoadMember())
+        self.emit(ir.LoadMember(location=node.location))
 
         # store current element in identifier:
         self.__emit_store(node.identifier)
@@ -529,13 +593,14 @@ class IRBuilder:
         self.__emit_load(index_id)
         self.emit(
             ir.PushConst(
-                ir.Constant(
+                value=ir.Constant(
                     type_name="int",
                     value="1"
-                )
+                ),
+                location=node.location
             )
         )
-        self.emit(ir.Add())
+        self.emit(ir.Add(location=node.location))
 
         # store the incremented index:
         self.__emit_store(index_id)
@@ -559,12 +624,15 @@ class IRBuilder:
         for condition, scope in branches:
             self.dispatch(condition)
 
-            skip_branch = ir.JumpIfFalse(target=None)
+            skip_branch = ir.JumpIfFalse(
+                target=None, 
+                location=node.location
+            )
             self.emit(skip_branch)
 
             self.dispatch(scope)
 
-            end_jump = ir.Jump(None)
+            end_jump = ir.Jump(target=None, location=node.location)
             self.emit(end_jump)
             end_jumps.append(end_jump)
 
@@ -599,9 +667,9 @@ class IRBuilder:
         self.dispatch(node.literal)
         self.dispatch(self.curr_switch_expr)
 
-        self.emit(ir.Equal())
+        self.emit(ir.Equal(location=node.location))
         
-        jump = ir.JumpIfFalse(target=None)
+        jump = ir.JumpIfFalse(target=None, location=node.location)
         self.emit(jump)
 
         # all child scopes can return control flow to a case scope:
@@ -620,7 +688,7 @@ class IRBuilder:
 
     def visit_SpreadTerm(self, node):
         self.dispatch(node.expr)
-        self.emit(ir.SpreadTerm())
+        self.emit(ir.SpreadTerm(location=node.location))
 
     def visit_BinaryOperation(self, node):
         self.dispatch(node.left)
@@ -645,32 +713,44 @@ class IRBuilder:
             "LESS": ir.LessThan,
             "GREATER": ir.GreaterThan,
         }
-        self.emit(op_inst_lookup[token_type_str]())
+        self.emit(
+            op_inst_lookup[token_type_str](location=node.location)
+        )
 
     def visit_Call(self, node):
         self.dispatch(node.arguments)
         self.__emit_load(node.expr)
-        self.emit(ir.Call())
+        self.emit(ir.Call(location=node.location))
 
     def visit_Arguments(self, node):
         for argument in node.arguments:
             self.dispatch(argument)
 
-        self.emit(ir.CreateList(len(node.arguments)))
+        self.emit(
+            ir.CreateList(
+                length=len(node.arguments), 
+                location=node.location
+            )
+        )
 
     def visit_Argument(self, node):
         self.dispatch(node.expr)
+        bind_to_value = None
+        if node.bind_to: bind_to_value = node.bind_to.value
         self.emit(
             ir.CreateArgument(
-                node.bind_to.value
-                if node.bind_to
-                else None
+                bind_to=bind_to_value,
+                location=node.location
             )
         )
 
     def visit_SpreadArgument(self, node):
         self.dispatch(node.expr)
-        self.emit(ir.CreateSpreadArgument())
+        self.emit(
+            ir.CreateSpreadArgument(
+                location=node.location
+            )
+        )
 
     def visit_Subscript(self, node):
         self.__emit_load(node)
@@ -678,79 +758,87 @@ class IRBuilder:
     def visit_Integer(self, node):
         self.emit(
             ir.PushConst(
-                ir.Constant(
+                value=ir.Constant(
                     type_name="int",
                     value=node.value
-                )
+                ),
+                location=node.location
             )
         )
 
     def visit_Float(self, node):
         self.emit(
             ir.PushConst(
-                ir.Constant(
+                value=ir.Constant(
                     type_name="float",
                     value=node.value
-                )
+                ),
+                location=node.location
             )
         )
 
     def visit_String(self, node):
         self.emit(
             ir.PushConst(
-                ir.Constant(
+                value=ir.Constant(
                     type_name="string",
                     value=node.value
-                )
+                ),
+                location=node.location
             )
         )
 
     def visit_Boolean(self, node):
         self.emit(
             ir.PushConst(
-                ir.Constant(
+                value=ir.Constant(
                     type_name="boolean",
                     value=node.value
-                )
+                ),
+                location=node.location
             )
         )
 
     def visit_Hexadecimal(self, node):
         self.emit(
             ir.PushConst(
-                ir.Constant(
+                value=ir.Constant(
                     type_name="hexadecimal",
                     value=int(node.value, 16)
-                )
+                ),
+                location=node.location
             )
         )
 
     def visit_BinaryNumber(self, node):
         self.emit(
             ir.PushConst(
-                ir.Constant(
+                value=ir.Constant(
                     type_name="binary",
                     value=int(node.value, 2)
-                )
+                ),
+                location=node.location
             )
         )
 
     def visit_NullValue(self, node):
         self.emit(
             ir.PushConst(
-                ir.Constant(
+                value=ir.Constant(
                     type_name="null",
                     value=None
-                )
+                ),
+                location=node.location
             )
         )
 
     def visit_NoneValue(self, node):
         self.emit(
             ir.PushConst(
-                ir.Constant(
+                value=ir.Constant(
                     type_name="none",
                     value=None
-                )
+                ),
+                location=node.location
             )
         )

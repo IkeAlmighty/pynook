@@ -1,8 +1,11 @@
 from typing import Callable
 from dataclasses import dataclass
 from ir.definitions import ScopeDefinition, Constant
+from debug.location import Location
 
-class Instruction: pass
+@dataclass
+class Instruction:
+    location: Location
 
 @dataclass
 class Load(Instruction):

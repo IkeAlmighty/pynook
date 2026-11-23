@@ -4,7 +4,7 @@ from ir.builder import PROMOTE_SHADOWS
 from runtime.operators import OpTypes
 from runtime.builtins import create_builtin
 from runtime.values import *
-from runtime.exceptions import NkRuntimeException
+from exceptions import NkRuntimeException
 from vm.completions import ThrowCompletion, ReturnCompletion, CollectCompletion, LeaveCompletion, ContinueCompletion, NormalCompletion
 import vm.deserializer as deserializer
 
@@ -64,12 +64,23 @@ class VirtualMachine:
             self.frame.definition.instructions
         )
 
-    def create_exception(self, exc_type, message):
+    def create_exception(self, runtime_exception):
+
+        exc_type = runtime_exception.exc_type
+        message = runtime_exception.message
+        location = runtime_exception.location
 
         nkscope = NkScope(parent=self.frame.scope)
+
+        nklocation = NkScope(parent=nkscope)
+        nklocation.assign("filepath", NkString(location.filepath))
+        nklocation.assign("pos", NkInt(location.pos))
+        nklocation.assign("row", NkInt(location.row))
+        nklocation.assign("col", NkInt(location.col))
         
         nkscope.assign("message", NkString(message))
         nkscope.assign("type", NkString(exc_type))
+        nkscope.assign("location", nklocation)
 
         return nkscope
 
@@ -94,10 +105,7 @@ class VirtualMachine:
 
                 # construct a NkScope and throw it:
                 self.throw_runtime_exception(
-                    self.create_exception(
-                        e.exc_type,
-                        message=NkString(e.message)
-                    )
+                    self.create_exception(e)
                 )
 
             except Exception as e:
@@ -163,7 +171,11 @@ class VirtualMachine:
                 owner.items[key] = value
 
             else:
-                raise NkRuntimeException("IndexError", f"cannot index {type(owner)}")
+                raise NkRuntimeException(
+                    exc_type="IndexError", 
+                    location=inst.location,
+                    message=f"cannot index {type(owner)}"
+                )
 
     def Load(self, inst):
         """
@@ -185,14 +197,16 @@ class VirtualMachine:
         if isinstance(key, NkInt):
             if not isinstance(owner, NkList) and not isinstance(owner, NkSet):
                 raise NkRuntimeException(
-                    "InvalidImplicitType", 
-                    "Integer subscriptions are only valid on sets and lists"
+                    exc_type="InvalidImplicitType",
+                    location=inst.location,
+                    message="Integer subscriptions are only valid on sets and lists"
                 )
 
-            if key.value > len(owner.items) - 1:
+            if key.value >= len(owner.items):
                 raise NkRuntimeException(
-                    "IndexError", 
-                    f"index {key.value} is out of range for {owner}"
+                    exc_type="IndexError", 
+                    location=inst.location,
+                    message=f"index {key.value} is out of range for collection"
                 )
 
             member = owner.items[key.value]
@@ -215,8 +229,9 @@ class VirtualMachine:
                     overload.call(self, NkList([arg_key]))
             else: 
                 raise NkRuntimeException(
-                    "MissingMemberError",
-                    f"{owner.name} has no member {key.value}"
+                    exc_type="MissingMemberError",
+                    location=inst.location,
+                    message=f"{owner.name} has no member {key.value}"
                 )
                 
     def LoadSlice(self, inst):
@@ -226,8 +241,9 @@ class VirtualMachine:
 
         if not isinstance(value, NkList):
             raise NkRuntimeException(
-                "TypeError",
-                f"{value} is not a list"
+                exc_type="TypeError",
+                location=inst.location,
+                message=f"{value} is not a list"
             )
         
         start = (start.value if start is not NK_NONE else None)
@@ -249,8 +265,9 @@ class VirtualMachine:
 
         else:
             raise NkRuntimeException(
-                "TypeError",
-                f"Cannot load length value for {obj}. Must be a set, list, or scope."
+                exc_type="TypeError",
+                location=inst.location,
+                message=f"Cannot load length value for {obj}. Must be a set, list, or scope."
             )
 
     def JumpIfFalse(self, inst):
@@ -353,8 +370,9 @@ class VirtualMachine:
         value = self.stack.pop()
         if not isinstance(value, NkList):
             raise NkRuntimeException(
-                "SpreadError",
-                f"Cannot spread non-list argument '{value}'"
+                exc_type="SpreadError",
+                location=inst.location,
+                message=f"Cannot spread non-list argument '{value}'"
             )
 
         spread_argument = NkSpreadArgument(value)
@@ -367,8 +385,9 @@ class VirtualMachine:
         valid_types = (NkList, NkScope, NkSet)
         if not isinstance(obj, valid_types):
             raise NkRuntimeException(
-                "SpreadError",
-                f"Cannot spread term '{obj}'. Must be a set, list, or scope."
+                exc_type="SpreadError",
+                location=inst.location,
+                message=f"Cannot spread term '{obj}'. Must be a set, list, or scope."
             )
 
         obj.collect_to(self.frame.scope)

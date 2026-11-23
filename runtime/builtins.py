@@ -52,12 +52,13 @@ def create_builtin(name, function, parent):
         # create parameter definition:
         parameter_definition.instructions.append(
             PushConst(
-                default_value_instruction    
+                value=default_value_instruction,
+                location=None
             )
         )
 
         parameter_definition.instructions.append(
-            Store(param_name)
+            Store(name=param_name, location=None)
         )
         ###################################
 
@@ -68,7 +69,11 @@ def create_builtin(name, function, parent):
     body_definition = ScopeDefinition()
 
     body_definition.instructions.append(
-        CallBuiltIn(function, parameter_names)
+        CallBuiltIn(
+            function=function, 
+            parameter_names=parameter_names, 
+            location=None
+        )
     )
 
     return NkScope(

@@ -11,7 +11,7 @@ from tokenizer.scanners.keywords import scan_keyword, scan_boolean
 from tokenizer.scanners.operators import scan_operator
 from tokenizer.scanners.identifiers import scan_identifier
 
-from exceptions.compiler import CompilerException
+from exceptions import CompilerException
 
 class Tokenizer:
 

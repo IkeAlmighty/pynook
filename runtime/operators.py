@@ -1,5 +1,5 @@
 from enum import Enum, auto
-from runtime.exceptions import NkRuntimeException
+from exceptions import NkRuntimeException
 
 class TypeFamily(Enum):
     NUMERIC = auto()

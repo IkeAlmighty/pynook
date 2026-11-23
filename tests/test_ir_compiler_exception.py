@@ -4,7 +4,7 @@ from ir.builder import IRBuilder
 from tokenizer import Tokenizer
 from parser import Parser
 
-from exceptions.compiler import CompilerException
+from exceptions import CompilerException
 
 class TestCompilerException(unittest.TestCase):
 

@@ -5,6 +5,9 @@ from runtime.values.nkstring import NkString
 from runtime.values.nkbool import NK_FALSE, NK_TRUE
 import ir.instructions as ir
 
+from exceptions import NkRuntimeException
+from debug.location import Location
+
 import uuid
 
 class NkScope(NkValue):
@@ -166,10 +169,11 @@ class NkScope(NkValue):
         if not self.is_builtin:
             new_scope.body_definition.instructions.append(
                 ir.PushConst(
-                    ir.Constant(
+                    value=ir.Constant(
                         type_name="none",
                         value=None
-                    )
+                    ),
+                    location=None
                 )
             )
 
@@ -289,7 +293,33 @@ class NkScope(NkValue):
 
             else: #NkScope:
                 obj.assign(name, value)
- 
+
+    def to_rtexception(self):
+
+        loc = {}
+        for member in ["pos", "row", "col", "filepath"]:
+            nkmember = self.resolve_local(member)
+            loc[member] = (
+                nkmember.value 
+                if nkmember is not NK_NONE 
+                else None
+            )
+
+        location = Location(
+            filepath=loc["filepath"],
+            pos=loc["pos"],
+            row=loc["row"],
+            col=loc["col"]
+        )
+
+        exc_type = self.resolve_local("type").value
+        message = self.resolve_local("message").value
+        
+        return NkRuntimeException(
+            exc_type=exc_type,
+            location=location,
+            message=message
+        )
 
     def eq(self, rhs):
         # TODO: decide how scope equality works instead of using python equality
