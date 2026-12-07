@@ -12,7 +12,7 @@ class TestBuiltIns(unittest.TestCase):
     # override
     def assertEqual(self, lhs, rhs):
         if lhs in (NkBool, NkInt, NkString, NkScope, NkSet, NkList):
-            super().assertTrue(lhs.eq(rhs))
+            super().assertTrue(lhs.eq(rhs) == NK_TRUE)
 
     def setUp(self): pass
 

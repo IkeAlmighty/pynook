@@ -7,7 +7,7 @@ class TestRunProgram(unittest.TestCase):
     # override
     def assertEqual(self, lhs, rhs):
         if lhs in (NkBool, NkInt, NkString, NkScope, NkSet, NkList):
-            super().assertTrue(lhs.eq(rhs))
+            super().assertTrue(lhs.eq(rhs) == NK_TRUE)
 
     def test_args(self):
         scope = run_program("""
