@@ -4,6 +4,7 @@ from ir.builder import PROMOTE_SHADOWS
 from runtime.operators import OpTypes
 from runtime.builtins import create_builtin
 from runtime.values import *
+from runtime.operators import BinaryEvaluator
 from exceptions import NkRuntimeException
 from vm.completions import ThrowCompletion, ReturnCompletion, CollectCompletion, LeaveCompletion, ContinueCompletion, NormalCompletion
 import vm.deserializer as deserializer
@@ -51,7 +52,8 @@ class VirtualMachine:
             Jump: self.Jump,
             Add: self.Add,
             LessThan: self.LessThan,
-            GreaterThan: self.GreaterThan
+            GreaterThan: self.GreaterThan,
+            BinaryIn: self.BinaryIn
         }
 
     def throw_runtime_exception(self, throw_value):
@@ -494,3 +496,18 @@ class VirtualMachine:
 
     def GreaterThan(self, inst): 
         self.run_binary_operation(OpTypes.GREATER)
+
+    def BinaryIn(self, inst): 
+        rhs = self.stack.pop()
+        lhs = self.stack.pop()
+
+        if not isinstance(rhs, (NkList, NkSet, NkScope)):
+            raise NkRuntimeException(
+                exc_type="TypeError",
+                location=inst.location,
+                message=f"'{type(rhs).__name__}' does not support membership"
+            )
+
+        result = rhs.contains(lhs)
+        self.stack.append(result)
+

@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from runtime.operators import BinaryEvaluator, OpTypes
 
 class NkValue: 
 
@@ -8,6 +7,10 @@ class NkValue:
     RANK = -1
 
     members = {}
+
+    @classmethod
+    def cast(cls, value):
+        raise NotImplementedError(f"{type(value).__name__} does not implement a cast method")
     
     def resolve_local(self, name):
         if name == "__typeid__":

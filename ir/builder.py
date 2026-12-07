@@ -712,6 +712,7 @@ class IRBuilder:
             "LESS_EQ": ir.LessThanOrEqual,
             "LESS": ir.LessThan,
             "GREATER": ir.GreaterThan,
+            "KW_IN": ir.BinaryIn,
         }
         self.emit(
             op_inst_lookup[token_type_str](location=node.location)

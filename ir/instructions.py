@@ -146,3 +146,5 @@ class LessThan(Instruction): pass
 @dataclass
 class GreaterThan(Instruction): pass
 
+@dataclass 
+class BinaryIn(Instruction): pass

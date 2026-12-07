@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from runtime.values.core import NkValue, NkId
-from runtime.operators import TypeFamily
+from runtime.values.families import TypeFamily
 
 class NkBool(NkValue):
 
@@ -17,7 +17,8 @@ class NkBool(NkValue):
         return f"NkBool('{self.value}')"
 
     def eq(self, rhs):
-        if rhs.value == lhs.value: 
+
+        if rhs.value == self.value: 
             return NK_TRUE
 
         return NK_FALSE

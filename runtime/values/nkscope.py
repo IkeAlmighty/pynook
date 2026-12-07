@@ -321,6 +321,12 @@ class NkScope(NkValue):
             message=message
         )
 
+    def contains(self, name):
+        if isinstance(name, NkString) and name.value in self.members:
+            return NK_TRUE
+
+        return NK_FALSE
+
     def eq(self, rhs):
         # TODO: decide how scope equality works instead of using python equality
 

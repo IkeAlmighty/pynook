@@ -10,8 +10,8 @@ class TestIntegration(unittest.TestCase):
 
     # override
     def assertEqual(self, lhs, rhs):
-        if type(lhs) in (NkBool, NkInt, NkString, NkScope, NkSet, NkList):
-            super().assertTrue(lhs.eq(rhs))
+        if type(lhs) in (NkBool, NkInt, NkFloat, NkString, NkScope, NkSet, NkList):
+            super().assertTrue(lhs.eq(rhs) == NK_TRUE)
 
         else:
             super().assertEqual(lhs, rhs)
@@ -471,3 +471,22 @@ class TestIntegration(unittest.TestCase):
             """)
 
             self.assertEqual(e.exc_type, "IndexError")
+
+    def test_binary_in(self):
+        scope = self.load_source("""
+            a: [1, 2, 3]
+            b: 1 in a
+
+            c: { d: "hello" }
+            e: 'd' in c
+            f: 4 in a
+        """)
+
+        b = scope.resolve("b")
+        self.assertEqual(b, NK_TRUE)
+
+        e = scope.resolve("e")
+        self.assertEqual(e, NK_TRUE)
+
+        f = scope.resolve("f")
+        self.assertEqual(f, NK_FALSE)

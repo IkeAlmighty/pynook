@@ -1,10 +1,6 @@
 from enum import Enum, auto
 from exceptions import NkRuntimeException
-
-class TypeFamily(Enum):
-    NUMERIC = auto()
-    COLLECTION = auto()
-    STRING = auto()
+from runtime.values.nkint import NkInt
 
 class OpTypes(Enum):
     # mirrors operators in tokenizer.tokens.TokenTypes
@@ -27,37 +23,7 @@ class OpTypes(Enum):
     LESS_EQ = auto()
     LESS = auto()
     GREATER = auto()
-
-def cast(value, target):
-
-    if isinstance(value, target):
-        return value
-
-    elif target is NkInt:
-        return NkInt(int(value))
-
-    elif target is NkFloat:
-        return NkFloat(float(value))
-
-    elif target is NkString:
-        return NkString(str(value))
-
-    elif target is NkBool:
-        return NkBool(bool(value))
-
-    elif target is NkSet:
-        # TODO
-        raise NotImplementedError()
-
-    elif target is NkList:
-        # TODO
-        raise NotImplementedError()
-
-    elif target is NkNone:
-        return NK_NONE
-
-    elif target is NkNull:
-        return NK_NULL
+    IN = auto()
 
 def promote(lhs, rhs): 
 
@@ -73,8 +39,11 @@ def promote(lhs, rhs):
         rhs.__class__,
         key=lambda t: t.RANK
     )
+    
+    lcast = (lhs if type(lhs) == target else target.cast(lhs))
+    rcast = (rhs if type(rhs) == target else target.cast(rhs))
 
-    return cast(lhs, target), cast(rhs, target)
+    return lcast, rcast
 
 class BinaryEvaluator:
 
