@@ -65,7 +65,7 @@ call := '(' args? ')'
 subscript := '[' expr? (':' expr?)?']'
 
 spread := '..'
-op := r'[/-+%*^><=!#]+'
+op := r'[/-+%*^><=!#]+' | 'in'
 args := arg (',' arg)* spread?
 arg := (identifier ':')? expr
 

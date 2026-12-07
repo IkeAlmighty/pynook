@@ -1,5 +1,6 @@
 from tokenizer.tokens import TokenTypes
 from tokenizer import Tokenizer
+from exceptions import CompilerException
 
 import nast.nodes as Nodes
 
@@ -29,6 +30,7 @@ class Parser:
         TokenTypes.MULT: 90,
         TokenTypes.MODULO: 90,
         TokenTypes.EXPONENT: 100,
+        TokenTypes.KW_IN: 200
     }
 
     RIGHT_ASSOC = { TokenTypes.EXPONENT }
@@ -40,7 +42,11 @@ class Parser:
 
     def _eat(self, token_type):
         if self.curr_token.type != token_type:
-            raise UnexpectedTokenException(f"unexpected token {self.curr_token}, expected {token_type}")
+            raise CompilerException(
+                "UnexpectedToken", 
+                self.location, 
+                f"unexpected token {self.curr_token}, expected {token_type}"
+            )
         else:
             self.curr_token = self.tokenizer.next()
 
@@ -288,8 +294,9 @@ class Parser:
 
             self._eat(TokenTypes.COLON)
 
-        except UnexpectedTokenException as err:
-            raise ExpressionNeededException
+        except CompilerException as err:
+            if err.exc_type == 'UnexpectedToken':
+                raise ExpressionNeededException
 
         if self.curr_token.type == TokenTypes.LPAREN:
             self._eat(TokenTypes.LPAREN)
@@ -499,12 +506,14 @@ class Parser:
         return Nodes.While(expr, scope, self.location)
 
     def _for(self):
+        snap = self._snapshot()
         self._eat(TokenTypes.KW_FOR)
-        
+
         init = self._statement()
 
-        if isinstance(init, Nodes.Identifier) and self.curr_token.type == TokenTypes.KW_IN:
-            return self._forin(init)
+        if isinstance(init, Nodes.BinaryOperation) and init.op_token.type == TokenTypes.KW_IN:
+            self._restore(snap)
+            return self._forin()
 
         self._eat(TokenTypes.SEMICOLON)
         condition = self._expr()
@@ -515,18 +524,29 @@ class Parser:
 
         return Nodes.For(init, condition, action, scope, self.location)
 
-    def _forin(self, identifier):
-        """
-        forin makes the assumption that FOR and the the identifier 
-        has aleady been eaten, and that it being called from the 
-        _for function:
-        """
+    def _forin(self):
+        self._eat(TokenTypes.KW_FOR)
+
+        identifier = self._identifier()
+
         self._eat(TokenTypes.KW_IN)
 
-        collection = self._expr()
+        iterable = self._expr()
+
         scope = self._scope()
 
-        return Nodes.ForIn(identifier, collection, scope, self.location)
+        return Nodes.ForIn(identifier, iterable, scope, self.location)
+
+    def _identifier(self):
+        """
+        This method exists for the forin production, which
+        must parse identifiers disambiguated from BinaryOperation
+        """
+
+        value = self.curr_token.value
+        self._eat(TokenTypes.IDENTIFIER)
+
+        return Nodes.Identifier(value, self.location)
 
     def _if(self):
         self._eat(TokenTypes.KW_IF)

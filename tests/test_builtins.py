@@ -1,4 +1,5 @@
 import unittest
+import time
 from ir.builder import IRBuilder
 from vm.interpreter import VirtualMachine
 from tokenizer import Tokenizer
@@ -98,3 +99,13 @@ class TestBuiltIns(unittest.TestCase):
 
         self.assertEqual(c, NkString("hi!"))
         self.assertEqual(d, NkInt(5))
+
+    def test_nkepochms(self):
+        ts = time.time_ns()
+        scope = self.load_source("""
+            a: epochms()
+        """)
+
+        a = scope.resolve_local("a")
+
+        self.assertTrue(a.greater(NkInt(ts)))

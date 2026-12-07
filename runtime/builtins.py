@@ -1,6 +1,7 @@
 import inspect
 import socket
 import hashlib
+import time
 
 from tokenizer import Tokenizer
 from parser import Parser
@@ -247,3 +248,7 @@ class BuiltIns:
         return NkString(
             hashlib.sha256(data).hexdigest()
         )
+
+    @staticmethod
+    def nk_epochms(vm):
+        return NkInt(time.time_ns())
