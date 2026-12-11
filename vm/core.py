@@ -42,8 +42,9 @@ class VirtualMachine:
                     self.dispatch(instruction)
 
                 except NkRuntimeException as exc:
+                    # converts the exception to a NkScope object:
                     frame.completion = ThrowCompletion(
-                        self.create_exception(exc)
+                        exceptions.create_nk_exception(exc)
                     )
 
 
