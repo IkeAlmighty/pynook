@@ -1,4 +1,4 @@
-import instructions
+from vm import instructions
 from vm.frames import Frame
 
 class VirtualMachine:
@@ -74,13 +74,14 @@ class VirtualMachine:
         incoming_frame = self.frame
 
         # if the completion is not valid for this frame, then
-        # set the current frame's ip to the end to trigger
-        # it's cleanup:
+        # set the completion and return:
         if not isinstance(completion, tuple(incoming_frame.consumable_completions)):
             incoming_frame.completion = completion
 
         else:
-            completion.apply(incoming_frame)
+            self.frame.completion = completion
+            if isinstance(completion, ReturnCompletion):
+                self.frame.stack.append(completion.return_value)
 
         return completion
 

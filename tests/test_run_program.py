@@ -1,5 +1,5 @@
 import unittest
-from runtime.values import *
+from vm.values import *
 from nook import run_program
 
 class TestRunProgram(unittest.TestCase):

@@ -1,4 +1,4 @@
-from completions import NormalCompletion
+from vm.completions import NormalCompletion
 
 class Frame:
 

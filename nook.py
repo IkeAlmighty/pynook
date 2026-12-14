@@ -3,9 +3,11 @@ import os
 from tokenizer import Tokenizer
 from parser import Parser
 from ir.builder import IRBuilder
-from vm.interpreter import VirtualMachine, ThrowCompletion
-from runtime.values import NkScope, NkList, NkString
-from runtime.builtins import inject_builtins, BuiltIns
+
+from vm import VirtualMachine
+from vm.completions import ThrowCompletion
+from vm.values import NkScope, NkList, NkString
+from vm.builtins import inject_builtins, BuiltIns
 
 def compile_stdlib():
     curr_path = os.path.dirname(__file__)
