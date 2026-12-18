@@ -1,9 +1,13 @@
 import unittest
-from ir.builder import IRBuilder, COLLECT_DEST, RETURN_DEST, LEAVE_DEST
-from vm.interpreter import VirtualMachine, ThrowCompletion
+
+from ir.builder import IRBuilder
+
+from vm import VirtualMachine, ThrowCompletion
+from vm.values import *
+
 from tokenizer import Tokenizer
 from parser import Parser
-from runtime.values import *
+
 from exceptions import NkRuntimeException, CompilerException
 
 class TestIntegration(unittest.TestCase):

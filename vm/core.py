@@ -1,5 +1,6 @@
 from vm import instructions
 from vm.frames import Frame
+from completions import *
 
 class VirtualMachine:
 

@@ -11,7 +11,9 @@ class NkScope(NkValue):
             '__parent__': parent,
             '__name__': name,
             '__scope__': self,
-            '__main__': self.main,
+            '__main__': self.main
+            # 'root' is not included here, as it is not always assigned.
+            # 'root' is still guarded in NkScope.assign
         }
 
     @property
@@ -22,7 +24,16 @@ class NkScope(NkValue):
     def main(self):
         scope = self
 
-        while scope.parent is not None:
+        if scope.parent is None:
+            raise NkRuntimeException(
+                exc_type='IllegalReference',
+                message=f"Illegal reference to __main__ from the builtins scope",
+                location=None
+            )
+
+        # __main__ is set to the child of the builtin scope 
+        # (builtin scope has no parent).
+        while scope.parent.parent is not None:
             scope = scope.parent
 
         return scope
@@ -55,6 +66,7 @@ class NkScope(NkValue):
             self.user_members[name] = value
 
     def call(self, vm, body_def, params, args): 
+        pass
 
         # create copy of self
 
